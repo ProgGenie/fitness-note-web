@@ -67,6 +67,32 @@ button{cursor:pointer;touch-action:manipulation}
 #studio-fn input{width:22px;height:22px;accent-color:var(--volt)}
 #studio-fn .choice{flex:1;border-radius:14px;background:#26292e;font-weight:600}
 #studio-fn .choice.sel{background:#29331c}
+#studio-fn .app{overflow:visible}
+#studio-fn nav{position:sticky;bottom:0;background:#0d0e10;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:2}
+#studio-fn .field{display:grid;gap:6px;min-width:0;flex:1;margin:12px 0;color:#ced1d6;font-size:13px}
+#studio-fn .field input,#studio-fn select{width:100%;height:46px;min-width:0;border:1px solid #373b41;border-radius:12px;padding:8px;color:white;background:#1c1e22;font:16px -apple-system,Arial,sans-serif}
+#studio-fn .row>*{min-width:0}
+#studio-fn .lift .tile,#studio-fn .lift .tick{min-width:44px}
+#studio-fn .arrow{min-width:44px;background:#1c1e22;border-radius:13px;display:grid;place-items:center}
+#studio-fn .date{flex:1;min-width:0;width:100%;text-align:center;height:44px;border:0;border-radius:12px;background:#24272b;color:white;font-size:16px}
+#studio-fn .hero{margin:14px 0}
+#studio-fn .icons{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:9px 0}
+#studio-fn .icons button{background:#24272b;border-radius:13px;display:grid;place-items:center}
+#studio-fn button.active{background:var(--volt);color:#12170c}
+#studio-fn .notice{background:#233018;color:var(--volt);border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+#studio-fn .strip{display:grid;grid-template-columns:repeat(7,1fr);margin:10px 0}
+#studio-fn .strip label{display:grid;justify-items:center;gap:6px;min-height:54px}
+#studio-fn .meter{height:5px;border-radius:6px;background:#272b30;margin-top:8px}
+#studio-fn .meter i{height:100%;display:block;background:var(--volt);border-radius:inherit}
+#studio-fn .app{overflow-wrap:anywhere}
+#studio-fn button:disabled{opacity:.45}
+#studio-fn .checkrow{display:flex;align-items:center;gap:10px;min-height:48px}
+#studio-fn details{padding:10px 0}
+#studio-fn summary{color:var(--volt);cursor:pointer;padding:9px 0}
+#studio-fn .field input[type=date]{-webkit-appearance:none}
+#studio-fn .history{width:100%;margin-bottom:10px}
+#studio-fn .line b{text-align:right}
+#studio-fn .compact{font-size:13px;line-height:1.3}
 </style>
 <div class="app" aria-label="Fitness Note Studio">
 <header><div class="logo">FITNESS<em>NOTE</em></div><small></small></header>
@@ -77,74 +103,8 @@ button{cursor:pointer;touch-action:manipulation}
 <input id="camera" type="file" accept="image/*" capture="environment" hidden>
 <input id="library" type="file" accept="image/*" hidden>
 <script src="camera.js"></script>
-<script>
-(()=>{
-const root=document.getElementById('studio-fn'),app=root.querySelector('.app'),main=app.querySelector('main'),nav=app.querySelector('nav')
-const names=['Beinpresse','Latzug','Unterarmstütz','Brustpresse','Kniebeugen'],icons=['dumbbell','arrow-down-to-line','timer','move-horizontal','person-standing'],last=[[3,12,100],[3,10,45],[3,45,0],[3,10,35],[3,15,0]],days=['Mo','Di','Mi','Do','Fr','Sa','So']
-const make=(id,done=false)=>({id,done,v:[...last[id]]})
-const today=new Date(), weekday=(today.getDay()+6)%7
-const monday=new Date(today.getFullYear(),today.getMonth(),today.getDate()-weekday,12)
-const dates=Array.from({length:7},(_,i)=>new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+i,12))
-const fmt=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-const weekKey='fitness-note.week.'+monday.toLocaleDateString('sv-SE')
-const empty=()=>dates.map(()=>[])
-let planData=empty()
-try{planData=JSON.parse(localStorage.getItem(weekKey))||empty()}catch{}
-let s={page:0,d:weekday,plan:planData,id:0,v:[...last[0]],pose:false}
-root.querySelector('header small').textContent=today.toLocaleDateString('de-DE',{month:'long',year:'numeric'})
-function persist(){
- try{localStorage.setItem(weekKey,JSON.stringify(s.plan))}
- catch{alert('Speicherung nicht möglich. Änderungen gelten nur bis zum Neuladen.')}
-}
-const theme={accent:'#befa45'}
-const ico=n=>'<i data-lucide="'+n+'" aria-hidden="true"></i>'
-const btn=(a,t,c='',label='')=>'<button class="cursor-interaction '+c+'" data-act="'+a+'" '+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>'
-const line=(a,b)=>'<div class="row line"><span>'+a+'</span><b>'+b+'</b></div>'
-const val=(i,v)=>v[0]+' × '+v[1]+(i===2?' Sek.':' Wdh.')+(v[2]?' · '+v[2]+' kg':'')
-const camera=cameraPanel({btn,ico,names,pose:()=>s.pose,onRender:render,onSelect:id=>{
- s.id=id;s.v=[...(s.plan[s.d].find(x=>x.id===id)?.v||last[id])];s.page=5;render()
-}})
-function render(){
-app.style.setProperty('--volt',theme.accent)
-const {page,d,plan,id,v,pose,review}=s,items=plan[d],n=items.filter(x=>x.done).length,p=items.length?Math.round(n/items.length*100):0
-const week='<div class="days">'+days.map((day,i)=>btn('day'+i,'<small>'+day+'</small>'+dates[i].getDate(),i===d?'picked':'').replace('<button','<button style="--dot:'+(plan[i].length?(i===d?'#202911':'var(--volt)'):'transparent')+'"')).join('')+'</div>'
-const lift=(x,check)=>'<div class="row lift"><div class="tile">'+ico(icons[x.id])+'</div>'+btn('edit'+x.id,'<b>'+names[x.id]+'</b><small>'+val(x.id,x.v)+'</small>','text')+(check?btn('tick'+x.id,'<span class="'+(x.done?'done':'')+'">'+(x.done?ico('check'):'')+'</span>','tick',names[x.id]+(x.done?' wieder öffnen':' abhaken')):ico('chevron-right'))+'</div>'
-let html=''
-if(page<2){
-html='<h1>'+(page?'Wochenplan':'Dein Training')+'</h1>'+week+'<div class="row hero"><div><em class="label">'+(d===weekday?'Heute':days[d]+', '+fmt(dates[d]))+' · Studio</em><h2>'+(items.length?'GANZKÖRPER':'RUHETAG')+'</h2><small>'+n+' von '+items.length+' Übungen erledigt</small></div><div class="ring" style="background:conic-gradient(var(--volt) '+p+'%,#3c4437 0)"><b>'+p+'%</b></div></div><div class="row"><h2>Übungen</h2><small>'+(items.length-n)+' offen</small></div>'+items.map(x=>lift(x,true)).join('')+btn(page?'nav3':'nav2',ico(page?'plus':'scan-line')+(page?'Übung einplanen':'Übung oder Gerät erkennen'),'primary')
-}else if(page===2){
-html=camera.html(pose)
-}else if(page===3){
-html='<h1>Übungen</h1><small>Startwerte · Auswahl für '+days[d]+', '+fmt(dates[d])+'</small>'+names.map((_,i)=>lift(make(i),false)).join('')
-}else if(page===4){
-const done=plan.flat().filter(x=>x.done)
-html='<h1>Statistik</h1><div class="hero"><em class="label">'+fmt(dates[0])+' – '+fmt(dates[6])+'</em><h2>'+plan.filter(a=>a.some(x=>x.done)).length+' TRAININGSTAGE</h2><small>'+done.length+' Übungen · '+done.reduce((a,x)=>a+x.v[0],0)+' Sätze</small></div><h2>Wochenbilanz</h2>'+line('Wiederholungen',done.filter(x=>x.id!==2).reduce((a,x)=>a+x.v[0]*x.v[1],0))+line('Haltezeit',done.filter(x=>x.id===2).reduce((a,x)=>a+x.v[0]*x.v[1],0)+' Sek.')+line('Bewegtes Gewicht',done.reduce((a,x)=>a+x.v[0]*x.v[1]*x.v[2],0).toLocaleString('de-DE')+' kg')+'<br><h2>Verlauf</h2>'+plan.map((a,i)=>a.some(x=>x.done)?line(days[i]+', '+fmt(dates[i]),a.filter(x=>x.done).length+' erledigt'):'').reverse().join('')
-}else{
-html='<h1>'+names[id]+'</h1><div class="hero"><em class="label">'+days[d]+', '+(7+d)+'. Dezember</em><h2>'+val(id,v)+'</h2><small>'+(id===0?'Startwerte prüfen':'Training im Studio')+'</small></div>'+['Sätze',id===2?'Sekunden':'Wiederholungen','Gewicht (kg)'].slice(0,last[id][2]?3:2).map((t,i)=>'<div class="row line">'+t+'<div class="row step">'+btn('sub'+i,ico('minus'),'',t+' senken')+'<b>'+v[i]+'</b>'+btn('add'+i,ico('plus'),'',t+' erhöhen')+'</div></div>').join('')+btn('finish',ico('check')+'Als erledigt eintragen','primary')+btn('save',items.some(x=>x.id===id)?'Werte aktualisieren':'Einplanen','secondary')
-}
-main.innerHTML=html
-if(page===2)camera.attach()
-nav.innerHTML=['Heute','Plan','Erkennen','Übungen','Statistik'].map((t,i)=>btn('nav'+i,ico(['house','calendar-days','scan-line','dumbbell','chart-no-axes-column'][i])+(i===2?'':t),i===2?'cam':page===i?'sel':'',t)).join('')
-globalThis.lucide?.createIcons({attrs:{width:20,height:20}})
-}
-root.onclick=e=>{
-const a=e.target.closest('button')?.dataset.act;if(!a)return
-const i=Number(a.slice(-1)),items=s.plan[s.d]
-if(['camera','library','accept','correct'].includes(a)){camera.action(a);return}
-if(a.startsWith('nav')){camera.reset();s.page=i;if(!i)s.d=weekday}
-if(a.startsWith('day')){s.d=i;s.page=1}
-if(a.startsWith('tick')){const x=items.find(x=>x.id===i);x.done=!x.done}
-if(a==='device'||a==='pose'){camera.reset();s.pose=a==='pose'}
-
-if(a.startsWith('edit')){s.id=i;s.v=[...(items.find(x=>x.id===i)?.v||last[i])];s.page=5}
-if(a.startsWith('add')||a.startsWith('sub'))s.v[i]=Math.max(i===2?0:1,s.v[i]+(a.startsWith('add')?1:-1)*(i===2?2.5:1))
-if(a==='finish'||a==='save'){let x=items.find(x=>x.id===s.id);if(!x){x=make(s.id);items.push(x)}x.v=[...s.v];if(a==='finish')x.done=true;s.page=s.d===weekday?0:1}
-if(a==='save'||a==='finish'||a.startsWith('tick'))persist()
-render()
-}
-render()
-})()
-</script>
+<script src="training.js"></script>
+<script src="app.js"></script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 </script>
