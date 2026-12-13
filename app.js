@@ -31,10 +31,11 @@ try{
  return
 }
 const names=db.ex.map(e=>esc(e.name))
-let date=today(),page=0,period=1,pose=false,id=0,notice='',series=null,editIcon,back=3
+let date=today(),page=db.profile?0:10,period=1,pose=false,id=0,notice='',series=null,editIcon,back=3
 const items=()=>db.data[date]||[]
 const item=i=>items().find(x=>x.id===i)
-const liftValues=x=>x.v[0]+' × '+x.v[1]+(db.ex[x.id].time?' Sek.':' Wdh.')+(x.v[2]?' · '+num(x.v[2])+' kg':'')
+const timeOf=x=>x.time??db.ex[x.id].time
+const liftValues=x=>x.v[0]+' × '+x.v[1]+(timeOf(x)?' Sek.':' Wdh.')+(x.v[2]?' · '+num(x.v[2])+' kg':'')
 const camera=cameraPanel({btn,ico,names,pose:()=>pose,onRender:()=>{if(page===2)render()},onSelect:i=>{id=i;page=5;render()}})
 function save(change){
  const next=structuredClone(db)
@@ -56,7 +57,7 @@ function kcal(x){
 const calories=x=>kcal(x)==null?'kcal offen – Wert fehlt':num(kcal(x))+' kcal'
 function snapshot(x,ex){
  const e=ex[x.id]
- if(x.done&&e.rate!=null)x.pricing={rate:e.rate,mode:e.mode}
+ if(x.done&&e.rate!=null){x.time=e.time;x.pricing={rate:e.rate,mode:e.mode}}
  return x
 }
 const sum=list=>list.reduce((v,x)=>v+(kcal(x)??0),0)
@@ -123,10 +124,54 @@ function readNumber(key,min=0,integer=false){
  return n
 }
 const readV=p=>[readNumber(p+'0',1,true),readNumber(p+'1',1,true),readNumber(p+'2')]
+function profile(){
+ const first=!db.profile
+ return '<h1>'+(first?'Dein Startprofil':'Dein Profil')+'</h1>'+
+ '<small>Dein Gewicht bestimmt die Kalorienvorschläge für alle Übungen. Du kannst einen Richtwert wählen oder dein genaues Gewicht eintragen.</small>'+
+ '<div class="kg">'+[50,75,90].map(kg=>btn('kg'+kg,kg+' kg',db.profile?.kg===kg?'active':'')).join('')+'</div>'+
+ row(number('Gewicht in kg','kg',db.profile?.kg),number('Größe in cm','cm',db.profile?.cm))+
+ '<div class="hero"><em class="label">Persönliche Vorschläge</em><h2 id="profileExample">–</h2><small>Beispiel für 10 Minuten moderates Rudern am Gerät</small></div>'+
+ '<small>Die MET-Schätzung verwendet Gewicht, Intensität und Zeit. Die Größe bleibt als Profilangabe gespeichert. Deine Angaben bleiben in diesem Browser.</small>'+
+ (first?'<p>Für bisherige Trainings ohne Kalorienangabe wird das Startgewicht als Schätzung verwendet.</p>':'<p>Geändertes Gewicht gilt für offene und neue Übungen. Eigene Festwerte und abgeschlossene Trainings bleiben erhalten.</p>')+
+ btn('saveProfile',first?'Profil speichern und starten':'Änderungen speichern','primary')+
+ (first?'':btn('cancelProfile','Zurück','secondary'))
+}
+function profilePreview(){
+ const kg=$('kg').valueAsNumber
+ $('profileExample').textContent=kg>0?'ca. '+num(Energy.rate('erg',kg,true)*10)+' kcal':'–'
+ main.querySelectorAll('.kg button').forEach(b=>b.classList.toggle('active',b.dataset.act==='kg'+kg))
+}
+function comparison(e,v){
+ const [met,code,title]=Energy.types[e.type]
+ const seconds=e.time?v[0]*v[1]:v[0]*v[1]*e.seconds
+ const total=kg=>kg*met*seconds/3600
+ return '<small>'+title+' · '+num(met)+' MET</small>'+
+ '<div class="kg">'+[50,75,90].map(kg=>'<div class="'+(kg===db.profile.kg?'match':'')+'"><small>'+kg+' kg</small><b>'+num(total(kg))+'</b></div>').join('')+'</div>'+
+ '<small>kcal für '+num(seconds/60)+' aktive Min.'+(e.time?'':' · '+num(e.seconds)+' Sek. je Wdh.')+'</small>'+
+ '<small>Für '+num(db.profile.kg)+' kg etwa '+num(total(db.profile.kg))+' kcal.</small>'+
+ '<details><summary>Berechnung und Quelle</summary><small>Bruttoverbrauch einschließlich Ruheumsatz. MET × kg × Stunden, ohne Satzpausen. Richtwerte für Aktivitätsgruppen, keine Messung. Zusatzgewicht und Körpergröße fließen nicht ein. <a href="https://pacompendium.com/" target="_blank" rel="noopener noreferrer">2024 Adult Compendium</a> · Code '+code+'</small></details>'
+}
+function autoEditor(e){
+ const auto=e.auto!==false,type=e.type||Energy.infer(e,id)
+ return '<label class="checkrow"><input id="auto" type="checkbox" '+(auto?'checked':'')+'>Automatisch mit Profilgewicht</label>'+
+ '<section id="automatic"><label class="field">Aktivität und Intensität<select id="type">'+
+ Object.entries(Energy.types).map(([k,t])=>'<option value="'+k+'" '+(type===k?'selected':'')+'>'+t[2]+'</option>').join('')+'</select></label>'+
+ '<div id="tempo">'+number('Sekunden pro Wiederholung','seconds',e.seconds??3)+'</div><div id="compare"></div></section>'
+}
+function refreshEditor(){
+ const time=$('time').checked
+ $('automatic').hidden=!$('auto').checked
+ $('manual').hidden=$('auto').checked
+ $('tempo').hidden=time
+ const values=[$('base0').valueAsNumber,$('base1').valueAsNumber]
+ const seconds=$('seconds').valueAsNumber
+ $('compare').innerHTML=values.every(n=>n>0)&&(time||seconds>0)?comparison({time,type:$('type').value,seconds},values):''
+}
+let customType=false
 function entry(){
- const e=db.ex[id],x=item(id)||{id,v:e.v}
+ const x=item(id)||{id,v:db.ex[id].v},e={...db.ex[id],time:timeOf(x)}
  return '<div class="row"><h1>'+names[id]+'</h1><div class="tile">'+ico(e.icon)+'</div></div><small>'+details(e)+'</small><small>'+fmt(date)+'</small>'+values('v',x.v,e.time)+
- '<div class="hero"><em class="label">Geschätzter Verbrauch</em><h2 id="estimate">'+calories(x)+'</h2><small>Aus deinen Einstellungen</small></div>'+
+ '<div class="hero"><em class="label">Geschätzter Verbrauch</em><h2 id="estimate">'+calories(x)+'</h2><small>'+(x.pricing?'Beim Abschluss gespeichert':e.auto?'Automatisch · '+num(db.profile.kg)+' kg':'Eigene Vorgabe')+'</small></div><div id="entryCompare">'+comparison(e,x.v)+'</div>'+
  (date<=today()?btn('finish',ico('check')+' Als erledigt eintragen','primary'):'')+
  btn('save',item(id)?'Werte aktualisieren':'Einplanen',date>today()?'primary':'secondary')+
  btn('def'+id,ico('pencil')+' Übung bearbeiten','secondary')
@@ -138,11 +183,11 @@ function definition(){
  row(field('Muskelgruppe','group',e.group,'text','maxlength="50"'),field('Gerät','gear',e.gear,'text','maxlength="50"'))+
  '<small>Symbol</small><div class="icons">'+icons.slice(0,genericCount).map(symbolButton).join('')+'</div>'+
  '<details '+(Catalog.drawings.has(editIcon)?'open':'')+'><summary>42 Übungssymbole</summary><div class="icons">'+icons.slice(genericCount).map((icon,i)=>symbolButton(icon,i+genericCount)).join('')+'</div></details>'+
- '<label class="checkrow"><input type="checkbox" id="time" '+(e.time?'checked':'')+' '+(db.ex[id]?'disabled':'')+'>Dauer in Sekunden statt Wiederholungen</label>'+
+ '<label class="checkrow"><input type="checkbox" id="time" '+(e.time?'checked':'')+' >Dauer in Sekunden statt Wiederholungen</label><small id="unitNote"></small>'+
  '<small>Vorgaben für neue Einträge</small>'+values('base',e.v,e.time)+
- number('Geschätzte Kilokalorien (optional)','rate',e.rate)+
+ autoEditor(e)+'<section id="manual">'+number('Eigener Kalorienwert','rate',e.auto?null:e.rate)+
  '<label class="field">Berechnung<select id="mode">'+modes.map((m,i)=>'<option value="'+i+'" '+(e.mode===i?'selected':'')+'>'+m+'</option>').join('')+'</select></label>'+
- '<small>Pro Minute gilt für Zeitübungen, pro Wiederholung für Zählübungen. Bereits erfasste Kalorien bleiben erhalten.</small>'+
+ '<small>Pro Minute gilt für Zeitübungen, pro Wiederholung für Zählübungen. Bereits erfasste Kalorien bleiben erhalten.</small></section>'+
  btn('storeDef','Speichern','primary')+btn('cancelDef','Zurück','secondary')
 }
 function optionRow(e,i){
@@ -180,9 +225,9 @@ function stats(){
    const [a,b]=range(date,i)
    return line(t,num(sum(Object.entries(db.data).filter(([d])=>d>=a&&d<=b).flatMap(([,xs])=>xs.filter(x=>x.done))))+' kcal')
  }).join('')+'</details>'+
- line('Wiederholungen',num(done.filter(x=>!db.ex[x.id].time).reduce((a,x)=>a+x.v[0]*x.v[1],0)))+
- line('Dauer der Zeitübungen',num(done.filter(x=>db.ex[x.id].time).reduce((a,x)=>a+x.v[0]*x.v[1],0))+' Sek.')+
- line('Bewegtes Gewicht',num(done.filter(x=>!db.ex[x.id].time).reduce((a,x)=>a+x.v[0]*x.v[1]*x.v[2],0))+' kg')+
+ line('Wiederholungen',num(done.filter(x=>!timeOf(x)).reduce((a,x)=>a+x.v[0]*x.v[1],0)))+
+ line('Dauer der Zeitübungen',num(done.filter(x=>timeOf(x)).reduce((a,x)=>a+x.v[0]*x.v[1],0))+' Sek.')+
+ line('Bewegtes Gewicht',num(done.filter(x=>!timeOf(x)).reduce((a,x)=>a+x.v[0]*x.v[1]*x.v[2],0))+' kg')+
  '<h2 style="margin:18px 0">Verlauf</h2>'+log.map(([d,xs])=>btn('log'+d,row(fmt(d),'<b>'+num(sum(xs))+' kcal</b>')+'<div class="meter"><i style="width:'+100*sum(xs)/max+'%"></i></div>','history')).join('')+
  (log.length?'':'<small>Keine erledigten Übungen im Zeitraum.</small>')+btn('export','JSON exportieren','secondary')
 }
@@ -192,7 +237,7 @@ function limitUnits(){
  $('mode').options[3].disabled=!time
 }
 function render(){
- root.querySelector('header small').textContent=fmt(date)
+ root.querySelector('header small').innerHTML=page===10?'Profil':btn('profile',ico('user-round')+num(db.profile.kg)+' kg','profile','Profil bearbeiten')
  let html
  if(page<2)html=dayView()
  if(page===2)html=camera.html(pose)
@@ -202,18 +247,33 @@ function render(){
  if(page===6)html=definition()
  if(page===7)html=seriesForm()
  if(page===8)html=review()
+ if(page===10)html=profile()
  if(page===9)html='<h1>Tagesziel</h1><small>Leer lassen für die Summe der geplanten Übungen. Ein fester Wert gilt für alle Tage.</small>'+number('Eigenes Tagesziel in kcal','goal',db.goal)+btn('saveGoal','Speichern','primary')
  main.innerHTML=(notice?'<div role="status" class="notice">'+notice+'</div>':'')+html
  if(page===2)camera.attach()
- if(page===6)limitUnits()
+ if(page===6){limitUnits();refreshEditor()}
+ if(page===10)profilePreview()
+ nav.hidden=page===10
  if($('search'))filterExercises()
  nav.innerHTML=['Heute','Plan','Erkennen','Übungen','Statistik'].map((t,i)=>btn('nav'+i,ico(['house','calendar-days','scan-line','dumbbell','chart-no-axes-column'][i])+(i===2?'':t),i===2?'cam':page===i?'sel':'',t)).join('')
  globalThis.lucide?.createIcons({attrs:{width:20,height:20}})
 }
 main.oninput=e=>{
  if(e.target.id==='search')filterExercises()
+ if(page===10)profilePreview()
+ if(page===6){
+   if(e.target.id==='type')customType=true
+   if(!db.ex[id]&&!customType&&['name','group','gear','time'].includes(e.target.id)){
+     $('type').value=Energy.infer({name:$('name').value,gear:$('gear').value,group:$('group').value,time:$('time').checked})
+   }
+   refreshEditor()
+ }
  if(page===5){
-   try{$('estimate').textContent=calories({...item(id),id,v:readV('v')})}catch{$('estimate').textContent='–'}
+   try{
+     const v=readV('v')
+     $('estimate').textContent=calories({...item(id),id,v})
+     $('entryCompare').innerHTML=comparison({...db.ex[id],time:item(id)?.time??db.ex[id].time},v)
+   }catch{$('estimate').textContent='–'}
  }
 }
 main.onchange=e=>{
@@ -233,8 +293,16 @@ main.onchange=e=>{
  }
  if(el.id==='time'){
    $('base1').parentNode.firstChild.textContent=el.checked?'Sek. je Satz':'Wdh. je Satz'
-   if(Number($('mode').value)>=2)$('mode').value=el.checked?'3':'2'
+   const seconds=$('seconds').valueAsNumber||3
+   const factor=el.checked?seconds:1/seconds
+   $('base1').value=Math.max(1,Math.round($('base1').valueAsNumber*factor))
+   if(Number($('mode').value)>=2){
+     $('mode').value=el.checked?'3':'2'
+     if($('rate').value!=='')$('rate').value=Number(($('rate').valueAsNumber*(el.checked?60/seconds:seconds/60)).toFixed(6))
+   }
+   $('unitNote').textContent=db.ex[id]&&db.ex[id].time!==el.checked?'Die neue Vorgabe je Satz gilt auch für offene Pläne. Erledigte Einträge behalten ihre Einheit.':''
    limitUnits()
+   refreshEditor()
  }
 }
 function selectDay(d){
@@ -244,7 +312,15 @@ function selectDay(d){
 }
 function act(a){
  const i=Number(a.match(/\d+$/)?.[0])
- if(a.startsWith('nav')){camera.reset();page=i;if(i===0)date=today()}
+ if(a==='profile'){camera.reset();page=10}
+ else if(a==='cancelProfile'){date=today();page=0}
+ else if(a==='saveProfile'){
+   const kg=$('kg').valueAsNumber,cm=$('cm').valueAsNumber
+   if(!(kg>0&&kg<1000&&cm>0&&cm<400))throw Error('Bitte Gewicht in kg und Körpergröße in cm prüfen.')
+   save(next=>Energy.update(next,kg,cm))
+   page=0;date=today()
+ }
+ else if(a.startsWith('nav')){camera.reset();page=i;if(i===0)date=today()}
  else if(a==='prev'||a==='next')selectDay(move(date,page===4?period:1,a==='prev'?-1:1))
  else if(a.startsWith('day'))selectDay(shift(monday(date),i))
  else if(a.startsWith('log')){page=1;selectDay(a.slice(3))}
@@ -254,15 +330,15 @@ function act(a){
    save(next=>{
      const x=next.data[date].find(x=>x.id===i)
      x.done=!x.done
-     if(!x.done)x.pricing=null
-     else snapshot(x,next.ex)
+     if(!x.done&&timeOf(x)===next.ex[i].time)x.pricing=null
+     else if(!x.pricing)snapshot(x,next.ex)
    })
    if(item(i).done)finishMessage(item(i))
  }
  else if(a==='pose'||a==='device'){camera.reset();pose=a==='pose'}
  else if(a.startsWith('edit')){id=i;page=5}
  else if(a==='new'||a.startsWith('def')){
-   back=page;id=a==='new'?db.ex.length:i
+   customType=false;back=page;id=a==='new'?db.ex.length:i
    editIcon=db.ex[id]?.icon||icons[0];page=6
  }
  else if(a==='cancelDef')page=back
@@ -271,15 +347,27 @@ function act(a){
    if(!name)throw Error('Bitte einen Namen eingeben.')
    if(db.ex.some((e,j)=>j!==id&&e.name.toLowerCase()===name.toLowerCase()))throw Error('Dieser Name ist bereits vergeben.')
    if((time&&mode===2)||(!time&&mode===3))throw Error('Bitte die Berechnung passend zur Dauer oder zu Wiederholungen wählen.')
-   const rate=$('rate').value===''?null:readNumber('rate')
+   const auto=$('auto').checked,rate=auto?null:readNumber('rate')
+   const type=$('type').value,seconds=auto&&!time?readNumber('seconds',0.01):($('seconds').valueAsNumber||3)
    const v=readV('base')
    save(next=>{
-     next.ex[id]={...next.ex[id],name,time,mode,rate,icon:editIcon,v,group:$('group').value.trim(),gear:$('gear').value.trim()}
+     const old=next.ex[id]
+     if(old&&old.time!==time){
+       for(const xs of Object.values(next.data))for(const x of xs){
+         if(x.id!==id)continue
+         if(x.done){x.time??=old.time; x.pricing??={rate:old.rate,mode:old.mode}}
+         else {x.time=time;x.v[1]=v[1];x.pricing=null}
+       }
+     }
+     next.ex[id]={...next.ex[id],name,time,mode,rate,auto,type,seconds,icon:editIcon,v,group:$('group').value.trim(),gear:$('gear').value.trim()}
+     if(auto)Energy.apply(next.ex[id],next.profile.kg)
      for(const xs of Object.values(next.data)){
        for(const x of xs)if(x.id===id&&x.done&&!x.pricing)snapshot(x,next.ex)
      }
    })
-   page=5;notice='Übung gespeichert. Werte für '+fmt(date)+' prüfen.'
+   if(item(id)?.done&&timeOf(item(id))!==time){
+     page=3;notice='Einheit für neue Trainings geändert. Erledigte Trainings bleiben unverändert.'
+   }else{page=5;notice='Übung gespeichert. Werte für '+fmt(date)+' prüfen.'}
  }
  else if(a==='finish'||a==='save'){
    const v=readV('v')
@@ -301,7 +389,7 @@ function act(a){
    save(next=>{next.goal=goal});page=1
  }
  else if(a==='series'){
-   series={selected:structuredClone(items()),days:[weekday(date)],from:date,to:date,done:date<today()}
+   series={selected:items().map(x=>({id:x.id,v:[...(timeOf(x)===db.ex[x.id].time?x.v:db.ex[x.id].v)]})),days:[weekday(date)],from:date,to:date,done:date<today()}
    page=7
  }
  else if(a==='preview'){
@@ -328,7 +416,7 @@ function act(a){
  }
  else if(a==='export'){
    const link=document.createElement('a')
-   link.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,...db},null,2)],{type:'application/json'}))
+   link.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,...db,profile:undefined},null,2)],{type:'application/json'}))
    link.download='fitness-note-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  }
 }
@@ -336,6 +424,7 @@ root.onclick=e=>{
  const button=e.target.closest('button'),a=button?.dataset.act
  if(!a)return
  if(['camera','library','accept','correct'].includes(a)){camera.action(a);return}
+ if(a.startsWith('kg')){$('kg').value=a.slice(2);profilePreview();return}
  if(a.startsWith('icon')){
    editIcon=icons[Number(a.slice(4))]
    main.querySelectorAll('.icons button').forEach(b=>b.classList.toggle('active',b===button))

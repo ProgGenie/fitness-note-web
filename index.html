@@ -96,6 +96,12 @@ button{cursor:pointer;touch-action:manipulation}
 #studio-fn #search{width:100%;height:46px;background:#1c1e22;border:1px solid #373b41;border-radius:12px;padding:8px 12px;color:white;font-size:16px;margin:10px 0}
 #studio-fn .checkrow input{flex-shrink:0}
 #studio-fn #available{max-height:270px;overflow:auto}
+#studio-fn .kg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+#studio-fn .kg>*{border-radius:12px;text-align:center;padding:11px 3px;background:#262b29}
+#studio-fn .kg b{display:block;color:var(--volt);font-size:16px}
+#studio-fn .kg .match{box-shadow:inset 0 0 0 1px var(--volt)}
+#studio-fn .app a{color:var(--volt)}
+#studio-fn .profile{display:flex;align-items:center;gap:6px;color:var(--volt);font-size:14px}
 #studio-fn .history{width:100%;margin-bottom:10px}
 #studio-fn .line b{text-align:right}
 #studio-fn .compact{font-size:13px;line-height:1.3}
@@ -111,6 +117,7 @@ button{cursor:pointer;touch-action:manipulation}
 <script src="camera.js"></script>
 <script src="training.js"></script>
 <script src="catalog.js"></script>
+<script src="energy.js"></script>
 <script src="app.js"></script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
