@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness Note</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0e10">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+body{margin:0;background:#0d0e10;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{cursor:pointer;touch-action:manipulation}
+@media(min-width:480px){body{background:#242629;padding:24px 0}}
+</style>
+<script src="vendor/lucide.min.js"></script>
+</head>
+<body>
+<div id="studio-fn">
+<style>
+#studio-fn .app{--volt:#befa45;--quiet:#adb2bb;--panel:#1c1e22;background:#0d0e10;color:#fafaf9;color-scheme:dark;font:15px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;max-width:400px;margin:auto;border-radius:32px;padding:22px 16px 10px;overflow:hidden}
+#studio-fn .app *{box-sizing:border-box}
+#studio-fn .row,#studio-fn header,#studio-fn nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#studio-fn button{background:transparent;border:0;color:inherit;font:inherit;min-height:44px;padding:0}
+#studio-fn .app svg{width:21px;height:21px;flex-shrink:0}
+#studio-fn .logo{font:italic 950 18px Arial;letter-spacing:-.9px}
+#studio-fn .logo:before{content:"";display:inline-block;background:repeating-linear-gradient(90deg,var(--volt) 0 5px,transparent 5px 8px);width:22px;height:15px;transform:skew(-22deg);margin-right:7px}
+#studio-fn em,#studio-fn .sel{color:var(--volt);font-style:inherit}
+#studio-fn small{font:13px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--quiet);display:block}
+#studio-fn .label{font:bold 11px/1.4 Arial;letter-spacing:1.55px;text-transform:uppercase}
+#studio-fn h1{font:800 30px/1.15 Arial;letter-spacing:-1.3px;margin:0 0 16px;color:inherit}
+#studio-fn h2{color:inherit;font:700 18px/1.3 Arial;letter-spacing:-.5px;margin:0}
+#studio-fn main{padding:21px 0 8px;min-height:515px}
+#studio-fn .days{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:17px}
+#studio-fn .days button{display:grid;justify-items:center;align-content:center;gap:3px;border-radius:14px;min-height:62px;font-weight:700}
+#studio-fn .days small{font-size:11px}
+#studio-fn .days button:after{content:"";height:4px;width:4px;border-radius:100%;background:var(--dot,transparent)}
+#studio-fn .days .picked,#studio-fn .primary,#studio-fn .done{background:var(--volt);color:#101307}
+#studio-fn .picked small{color:#293311}
+#studio-fn .hero{background:linear-gradient(115deg,#27311c,#191e15);border-radius:20px;position:relative;overflow:hidden;padding:18px;margin:0 0 20px;isolation:isolate}
+#studio-fn .hero:before{content:"";position:absolute;inset:0 0 0 40%;z-index:-1;background:repeating-linear-gradient(113deg,transparent 0 13px,#d2ff730e 13px 20px)}
+#studio-fn .hero h2{font:italic 900 clamp(20px,5vw,25px)/1.2 Arial;letter-spacing:-1px;margin:5px 0}
+#studio-fn .ring{border-radius:50%;width:79px;height:79px;display:grid;place-items:center;flex:none}
+#studio-fn .ring b{border-radius:50%;background:#1b2017;width:66px;height:66px;display:grid;place-items:center;font-size:19px}
+#studio-fn .lift{padding:11px;background:var(--panel);border-radius:16px;margin:9px 0}
+#studio-fn .lift .text{flex:1;text-align:left;overflow-wrap:anywhere}
+#studio-fn .tile,#studio-fn .tick,#studio-fn .step button{display:grid;place-items:center;background:#2a2d32;width:44px;height:44px;border-radius:13px;flex:none}
+#studio-fn .tile{color:#d7dbe0}
+#studio-fn .tick{border-radius:50%;background:transparent}
+#studio-fn .tick span{width:25px;height:25px;display:grid;place-items:center;border:1.5px solid #676c73;border-radius:100%}
+#studio-fn .tick .done{border:0}
+#studio-fn .tick svg{width:16px}
+#studio-fn .primary,#studio-fn .secondary{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;font-weight:700;border-radius:16px;min-height:49px;margin:13px 0 6px}
+#studio-fn .secondary{background:var(--panel)}
+#studio-fn nav{padding:9px 0;border-top:1px solid #292c30}
+#studio-fn nav button{display:grid;justify-items:center;gap:4px;font-size:11px;flex:1;color:var(--quiet);align-content:center}
+#studio-fn nav .sel{color:var(--volt)}
+#studio-fn nav .cam{background:var(--volt);color:#101307;min-height:51px;max-width:54px;border-radius:17px}
+#studio-fn .line{padding:12px 0;border-bottom:1px solid #2a2d32}
+#studio-fn .step b{min-width:55px;text-align:center}
+#studio-fn .view{position:relative;display:grid;place-items:center;height:195px;border-radius:24px;background:radial-gradient(ellipse at 50% 80%,#343a34,#171a1c);overflow:hidden;margin:13px 0}
+#studio-fn .view:after{content:"";position:absolute;inset:19px;background:linear-gradient(var(--volt),var(--volt)) center /100% 1px no-repeat;opacity:.6}
+#studio-fn .view>svg{width:95px;height:95px}
+#studio-fn canvas{width:100%;height:195px;object-fit:contain}
+#studio-fn .view:after{display:none}
+#studio-fn input{width:22px;height:22px;accent-color:var(--volt)}
+#studio-fn .choice{flex:1;border-radius:14px;background:#26292e;font-weight:600}
+#studio-fn .choice.sel{background:#29331c}
+</style>
+<div class="app" aria-label="Fitness Note Studio">
+<header><div class="logo">FITNESS<em>NOTE</em></div><small></small></header>
+<main></main><nav></nav>
+<div style="width:105px;height:4px;background:#eee;border-radius:4px;margin:4px auto 0"></div>
+</div>
+</div>
+<input id="camera" type="file" accept="image/*" capture="environment" hidden>
+<input id="library" type="file" accept="image/*" hidden>
+<script src="camera.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('studio-fn'),app=root.querySelector('.app'),main=app.querySelector('main'),nav=app.querySelector('nav')
+const names=['Beinpresse','Latzug','Unterarmstütz','Brustpresse','Kniebeugen'],icons=['dumbbell','arrow-down-to-line','timer','move-horizontal','person-standing'],last=[[3,12,100],[3,10,45],[3,45,0],[3,10,35],[3,15,0]],days=['Mo','Di','Mi','Do','Fr','Sa','So']
+const make=(id,done=false)=>({id,done,v:[...last[id]]})
+const today=new Date(), weekday=(today.getDay()+6)%7
+const monday=new Date(today.getFullYear(),today.getMonth(),today.getDate()-weekday,12)
+const dates=Array.from({length:7},(_,i)=>new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+i,12))
+const fmt=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
+const weekKey='fitness-note.week.'+monday.toLocaleDateString('sv-SE')
+const empty=()=>dates.map(()=>[])
+let planData=empty()
+try{planData=JSON.parse(localStorage.getItem(weekKey))||empty()}catch{}
+let s={page:0,d:weekday,plan:planData,id:0,v:[...last[0]],pose:false}
+root.querySelector('header small').textContent=today.toLocaleDateString('de-DE',{month:'long',year:'numeric'})
+function persist(){
+ try{localStorage.setItem(weekKey,JSON.stringify(s.plan))}
+ catch{alert('Speicherung nicht möglich. Änderungen gelten nur bis zum Neuladen.')}
+}
+const theme={accent:'#befa45'}
+const ico=n=>'<i data-lucide="'+n+'" aria-hidden="true"></i>'
+const btn=(a,t,c='',label='')=>'<button class="cursor-interaction '+c+'" data-act="'+a+'" '+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>'
+const line=(a,b)=>'<div class="row line"><span>'+a+'</span><b>'+b+'</b></div>'
+const val=(i,v)=>v[0]+' × '+v[1]+(i===2?' Sek.':' Wdh.')+(v[2]?' · '+v[2]+' kg':'')
+const camera=cameraPanel({btn,ico,names,pose:()=>s.pose,onRender:render,onSelect:id=>{
+ s.id=id;s.v=[...(s.plan[s.d].find(x=>x.id===id)?.v||last[id])];s.page=5;render()
+}})
+function render(){
+app.style.setProperty('--volt',theme.accent)
+const {page,d,plan,id,v,pose,review}=s,items=plan[d],n=items.filter(x=>x.done).length,p=items.length?Math.round(n/items.length*100):0
+const week='<div class="days">'+days.map((day,i)=>btn('day'+i,'<small>'+day+'</small>'+dates[i].getDate(),i===d?'picked':'').replace('<button','<button style="--dot:'+(plan[i].length?(i===d?'#202911':'var(--volt)'):'transparent')+'"')).join('')+'</div>'
+const lift=(x,check)=>'<div class="row lift"><div class="tile">'+ico(icons[x.id])+'</div>'+btn('edit'+x.id,'<b>'+names[x.id]+'</b><small>'+val(x.id,x.v)+'</small>','text')+(check?btn('tick'+x.id,'<span class="'+(x.done?'done':'')+'">'+(x.done?ico('check'):'')+'</span>','tick',names[x.id]+(x.done?' wieder öffnen':' abhaken')):ico('chevron-right'))+'</div>'
+let html=''
+if(page<2){
+html='<h1>'+(page?'Wochenplan':'Dein Training')+'</h1>'+week+'<div class="row hero"><div><em class="label">'+(d===weekday?'Heute':days[d]+', '+fmt(dates[d]))+' · Studio</em><h2>'+(items.length?'GANZKÖRPER':'RUHETAG')+'</h2><small>'+n+' von '+items.length+' Übungen erledigt</small></div><div class="ring" style="background:conic-gradient(var(--volt) '+p+'%,#3c4437 0)"><b>'+p+'%</b></div></div><div class="row"><h2>Übungen</h2><small>'+(items.length-n)+' offen</small></div>'+items.map(x=>lift(x,true)).join('')+btn(page?'nav3':'nav2',ico(page?'plus':'scan-line')+(page?'Übung einplanen':'Übung oder Gerät erkennen'),'primary')
+}else if(page===2){
+html=camera.html(pose)
+}else if(page===3){
+html='<h1>Übungen</h1><small>Startwerte · Auswahl für '+days[d]+', '+fmt(dates[d])+'</small>'+names.map((_,i)=>lift(make(i),false)).join('')
+}else if(page===4){
+const done=plan.flat().filter(x=>x.done)
+html='<h1>Statistik</h1><div class="hero"><em class="label">'+fmt(dates[0])+' – '+fmt(dates[6])+'</em><h2>'+plan.filter(a=>a.some(x=>x.done)).length+' TRAININGSTAGE</h2><small>'+done.length+' Übungen · '+done.reduce((a,x)=>a+x.v[0],0)+' Sätze</small></div><h2>Wochenbilanz</h2>'+line('Wiederholungen',done.filter(x=>x.id!==2).reduce((a,x)=>a+x.v[0]*x.v[1],0))+line('Haltezeit',done.filter(x=>x.id===2).reduce((a,x)=>a+x.v[0]*x.v[1],0)+' Sek.')+line('Bewegtes Gewicht',done.reduce((a,x)=>a+x.v[0]*x.v[1]*x.v[2],0).toLocaleString('de-DE')+' kg')+'<br><h2>Verlauf</h2>'+plan.map((a,i)=>a.some(x=>x.done)?line(days[i]+', '+fmt(dates[i]),a.filter(x=>x.done).length+' erledigt'):'').reverse().join('')
+}else{
+html='<h1>'+names[id]+'</h1><div class="hero"><em class="label">'+days[d]+', '+(7+d)+'. Dezember</em><h2>'+val(id,v)+'</h2><small>'+(id===0?'Startwerte prüfen':'Training im Studio')+'</small></div>'+['Sätze',id===2?'Sekunden':'Wiederholungen','Gewicht (kg)'].slice(0,last[id][2]?3:2).map((t,i)=>'<div class="row line">'+t+'<div class="row step">'+btn('sub'+i,ico('minus'),'',t+' senken')+'<b>'+v[i]+'</b>'+btn('add'+i,ico('plus'),'',t+' erhöhen')+'</div></div>').join('')+btn('finish',ico('check')+'Als erledigt eintragen','primary')+btn('save',items.some(x=>x.id===id)?'Werte aktualisieren':'Einplanen','secondary')
+}
+main.innerHTML=html
+if(page===2)camera.attach()
+nav.innerHTML=['Heute','Plan','Erkennen','Übungen','Statistik'].map((t,i)=>btn('nav'+i,ico(['house','calendar-days','scan-line','dumbbell','chart-no-axes-column'][i])+(i===2?'':t),i===2?'cam':page===i?'sel':'',t)).join('')
+globalThis.lucide?.createIcons({attrs:{width:20,height:20}})
+}
+root.onclick=e=>{
+const a=e.target.closest('button')?.dataset.act;if(!a)return
+const i=Number(a.slice(-1)),items=s.plan[s.d]
+if(['camera','library','accept','correct'].includes(a)){camera.action(a);return}
+if(a.startsWith('nav')){camera.reset();s.page=i;if(!i)s.d=weekday}
+if(a.startsWith('day')){s.d=i;s.page=1}
+if(a.startsWith('tick')){const x=items.find(x=>x.id===i);x.done=!x.done}
+if(a==='device'||a==='pose'){camera.reset();s.pose=a==='pose'}
+
+if(a.startsWith('edit')){s.id=i;s.v=[...(items.find(x=>x.id===i)?.v||last[i])];s.page=5}
+if(a.startsWith('add')||a.startsWith('sub'))s.v[i]=Math.max(i===2?0:1,s.v[i]+(a.startsWith('add')?1:-1)*(i===2?2.5:1))
+if(a==='finish'||a==='save'){let x=items.find(x=>x.id===s.id);if(!x){x=make(s.id);items.push(x)}x.v=[...s.v];if(a==='finish')x.done=true;s.page=s.d===weekday?0:1}
+if(a==='save'||a==='finish'||a.startsWith('tick'))persist()
+render()
+}
+render()
+})()
+</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+</script>
+</body>
+</html>

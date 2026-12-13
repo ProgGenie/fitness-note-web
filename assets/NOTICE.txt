@@ -1,0 +1,5 @@
+MediaPipe Tasks Vision 0.10.22-rc.20250304 (Google, Apache License 2.0)
+https://www.npmjs.com/package/@mediapipe/tasks-vision
+Google MediaPipe models, unmodified:
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite
