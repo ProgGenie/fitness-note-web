@@ -1,7 +1,7 @@
-const nameOfCache='fitness-note-web-4'
+const nameOfCache='fitness-note-web-5'
 const root=self.registration.scope
 self.addEventListener('install',event=>event.waitUntil(
-  caches.open(nameOfCache).then(cache=>cache.addAll(['./','./index.html','./icon.png','./manifest.webmanifest','./catalog.js','./energy.js','./app.js','./training.js','./camera.js','./vision.mjs','./vendor/lucide.min.js','./assets/vision_bundle.mjs','./assets/equipment.tflite','./assets/pose.task',...['','_nosimd'].flatMap(s=>['js','wasm'].map(ext=>'./assets/wasm/vision_wasm'+s+'_internal.'+ext))]))
+  caches.open(nameOfCache).then(cache=>cache.addAll(['./','./index.html','./icon.png','./manifest.webmanifest','./catalog.js','./energy.js','./app.js','./training.js','./online.js','./camera.js','./vision.mjs','./vendor/lucide.min.js','./assets/vision_bundle.mjs','./assets/equipment.tflite','./assets/pose.task',...['','_nosimd'].flatMap(s=>['js','wasm'].map(ext=>'./assets/wasm/vision_wasm'+s+'_internal.'+ext))]))
 ))
 self.addEventListener('fetch',event=>{
   const req=event.request

@@ -36,7 +36,23 @@ const items=()=>db.data[date]||[]
 const item=i=>items().find(x=>x.id===i)
 const timeOf=x=>x.time??db.ex[x.id].time
 const liftValues=x=>x.v[0]+' × '+x.v[1]+(timeOf(x)?' Sek.':' Wdh.')+(x.v[2]?' · '+num(x.v[2])+' kg':'')
-const camera=cameraPanel({btn,ico,names,pose:()=>pose,onRender:()=>{if(page===2)render()},onSelect:i=>{id=i;page=5;render()}})
+let aiDraft=null,aiVector=null,VisionMemory
+function matchId(r){
+ if(r.match==='unknown')return null
+ const i=db.ex.findIndex((e,j)=>(e.key||(j<5?Catalog.list[j].key:null))===r.match)
+ if(i>=0)return i
+ const byName=db.ex.findIndex(e=>e.name.toLowerCase()===r.exercise.toLowerCase())
+ return byName>=0?byName:null
+}
+function onCreate(r,vector,remember){
+ VisionMemory={remember}
+ aiDraft={name:r.exercise.slice(0,60),gear:r.device.slice(0,50),group:r.muscles.slice(0,50),time:r.timed,v:[3,r.timed?30:10,0],auto:true,mode:0}
+ aiDraft.type=Energy.infer(aiDraft)
+ aiVector=vector
+ editIcon=r.timed?'timer':'dumbbell'
+ id=db.ex.length;page=6;back=2;customType=false;render()
+}
+const camera=cameraPanel({btn,ico,names,esc,matchId,onCreate,pose:()=>pose,onRender:()=>{if(page===2)render()},onSelect:i=>{id=i;page=5;render()}})
 function save(change){
  const next=structuredClone(db)
  change(next)
@@ -177,7 +193,7 @@ function entry(){
  btn('def'+id,ico('pencil')+' Übung bearbeiten','secondary')
 }
 function definition(){
- const e=db.ex[id]||{name:'',v:[3,10,0],time:false,rate:null,mode:0}
+ const e=db.ex[id]||aiDraft||{name:'',v:[3,10,0],time:false,rate:null,mode:0}
  return '<h1>'+(db.ex[id]?'Übung bearbeiten':'Neue Übung')+'</h1>'+
  field('Name','name',e.name,'text','maxlength="60" placeholder="z. B. Rudern"')+
  row(field('Muskelgruppe','group',e.group,'text','maxlength="50"'),field('Gerät','gear',e.gear,'text','maxlength="50"'))+
@@ -188,6 +204,7 @@ function definition(){
  autoEditor(e)+'<section id="manual">'+number('Eigener Kalorienwert','rate',e.auto?null:e.rate)+
  '<label class="field">Berechnung<select id="mode">'+modes.map((m,i)=>'<option value="'+i+'" '+(e.mode===i?'selected':'')+'>'+m+'</option>').join('')+'</select></label>'+
  '<small>Pro Minute gilt für Zeitübungen, pro Wiederholung für Zählübungen. Bereits erfasste Kalorien bleiben erhalten.</small></section>'+
+ (aiVector?'<label class="checkrow"><input type="checkbox" id="learnNew" checked>Gerätemerkmale lokal merken</label>':'')+
  btn('storeDef','Speichern','primary')+btn('cancelDef','Zurück','secondary')
 }
 function optionRow(e,i){
@@ -311,6 +328,7 @@ function selectDay(d){
  if(page!==4)page=1
 }
 function act(a){
+ if(a.startsWith('nav')||a==='profile'||a==='cancelDef'||a==='new'||a.startsWith('def')){aiDraft=null;aiVector=null}
  const i=Number(a.match(/\d+$/)?.[0])
  if(a==='profile'){camera.reset();page=10}
  else if(a==='cancelProfile'){date=today();page=0}
@@ -365,6 +383,10 @@ function act(a){
        for(const x of xs)if(x.id===id&&x.done&&!x.pricing)snapshot(x,next.ex)
      }
    })
+   if(aiVector&&$('learnNew')?.checked){
+     try{VisionMemory.remember(aiVector,id)}catch{alert('Übung gespeichert. Gerätemerkmale konnten nicht gespeichert werden.')}
+   }
+   aiDraft=null;aiVector=null
    if(item(id)?.done&&timeOf(item(id))!==time){
      page=3;notice='Einheit für neue Trainings geändert. Erledigte Trainings bleiben unverändert.'
    }else{page=5;notice='Übung gespeichert. Werte für '+fmt(date)+' prüfen.'}
@@ -423,7 +445,7 @@ function act(a){
 root.onclick=e=>{
  const button=e.target.closest('button'),a=button?.dataset.act
  if(!a)return
- if(['camera','library','accept','correct'].includes(a)){camera.action(a);return}
+ if(a.startsWith('ai')||['camera','library','accept','correct'].includes(a)){camera.action(a);return}
  if(a.startsWith('kg')){$('kg').value=a.slice(2);profilePreview();return}
  if(a.startsWith('icon')){
    editIcon=icons[Number(a.slice(4))]
