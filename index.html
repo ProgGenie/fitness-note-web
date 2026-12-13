@@ -90,6 +90,12 @@ button{cursor:pointer;touch-action:manipulation}
 #studio-fn details{padding:10px 0}
 #studio-fn summary{color:var(--volt);cursor:pointer;padding:9px 0}
 #studio-fn .field input[type=date]{-webkit-appearance:none}
+#studio-fn .app .figure{height:36px;width:36px}
+#studio-fn .active .figure{--volt:#496312}
+#studio-fn [hidden]{display:none!important}
+#studio-fn #search{width:100%;height:46px;background:#1c1e22;border:1px solid #373b41;border-radius:12px;padding:8px 12px;color:white;font-size:16px;margin:10px 0}
+#studio-fn .checkrow input{flex-shrink:0}
+#studio-fn #available{max-height:270px;overflow:auto}
 #studio-fn .history{width:100%;margin-bottom:10px}
 #studio-fn .line b{text-align:right}
 #studio-fn .compact{font-size:13px;line-height:1.3}
@@ -104,6 +110,7 @@ button{cursor:pointer;touch-action:manipulation}
 <input id="library" type="file" accept="image/*" hidden>
 <script src="camera.js"></script>
 <script src="training.js"></script>
+<script src="catalog.js"></script>
 <script src="app.js"></script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})

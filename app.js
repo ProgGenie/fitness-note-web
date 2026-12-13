@@ -4,7 +4,7 @@ const {today,parse,weekday,shift,monday,month,move,range,preview,migrate}=Traini
 const root=document.getElementById('studio-fn'),main=root.querySelector('main'),nav=root.querySelector('nav')
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const ico=n=>'<i data-lucide="'+n+'" aria-hidden="true"></i>'
+const ico=n=>Catalog.drawings.get(n)||'<i data-lucide="'+n+'" aria-hidden="true"></i>'
 const btn=(a,t,c='',label='')=>'<button type="button" class="'+c+'" data-act="'+a+'" '+(label?'aria-label="'+esc(label)+'"':'')+'>'+t+'</button>'
 const line=(a,b)=>'<div class="row line"><span>'+a+'</span><b>'+b+'</b></div>'
 const row=(...parts)=>'<div class="row">'+parts.join('')+'</div>'
@@ -14,6 +14,8 @@ const fmt=d=>parse(d).toLocaleDateString('de-DE',{day:'numeric',month:'short',ye
 const num=n=>n.toLocaleString('de-DE',{maximumFractionDigits:2})
 const days=['Mo','Di','Mi','Do','Fr','Sa','So'],periods=['Tag','Woche','Monat','Jahr']
 const icons=['dumbbell','arrow-down-to-line','timer','move-horizontal','person-standing','bike','footprints','flame','activity','heart-pulse','mountain','target','zap','trophy','waves']
+const genericCount=icons.length
+icons.push(...Catalog.list.map(e=>e.icon))
 const modes=['Pauschal je Übung','Pro Satz','Pro Wiederholung','Pro Minute']
 const defaults=['Beinpresse','Latzug','Unterarmstütz','Brustpresse','Kniebeugen'].map((name,i)=>({
  name,icon:icons[i],v:[[3,12,100],[3,10,45],[3,45,0],[3,10,35],[3,15,0]][i],time:i===2,rate:null,mode:0
@@ -23,6 +25,7 @@ let db,raw
 try{
  raw=localStorage.getItem(key)
  db=raw?JSON.parse(raw):{ex:defaults,data:migrate(localStorage),goal:null}
+ Catalog.merge(db,icons)
 }catch{
  main.textContent='Lokale Daten sind nicht lesbar. Bitte den Browserspeicher prüfen. Es wurde nichts überschrieben.'
  return
@@ -71,11 +74,27 @@ function finishMessage(x){
 function picker(){
  return row(btn('prev',ico('chevron-left'),'arrow','Zurück'),'<input class="date" id="date" aria-label="Datum auswählen" type="date" min="0001-01-01" max="9999-12-31" value="'+date+'">',btn('next',ico('chevron-right'),'arrow','Weiter'))
 }
+const details=e=>[e.group,e.gear].filter(Boolean).map(esc).join(' · ')
+const searchBox=()=>'<input type="search" id="search" aria-label="Übung suchen" placeholder="Übung, Gerät oder Muskelgruppe"><small id="found"></small>'
+const searchTag=i=>' data-search="'+esc([db.ex[i].name,db.ex[i].gear,db.ex[i].group].join(' ').toLowerCase())+'"'
+function filterExercises(){
+ const q=$('search').value.toLowerCase().trim().split(/\s+/)
+ let count=0
+ main.querySelectorAll('[data-search]').forEach(el=>{
+   el.hidden=!q.every(term=>el.dataset.search.includes(term))
+   if(!el.hidden)count++
+ })
+ $('found').textContent=count===1?'1 Übung':count+' Übungen'
+}
+function symbolButton(icon,i){
+ const title=Catalog.list[i-genericCount]?.name||'Symbol '+(i+1)
+ return btn('icon'+i,ico(icon),icon===editIcon?'active':'',title)
+}
 function exerciseRow(x,library=false){
  const i=x.id
  const check=btn('tick'+i,'<span class="'+(x.done?'done':'')+'">'+(x.done?ico('check'):'')+'</span>','tick',db.ex[i].name+(x.done?' wieder öffnen':' abhaken'))
- return '<div class="row lift"><div class="tile">'+ico(db.ex[i].icon)+'</div>'+
- btn('edit'+i,'<b>'+names[i]+'</b><small>'+liftValues(x)+'</small><small>'+calories(x)+'</small>','text')+
+ return '<div class="row lift"'+(library?searchTag(i):'')+'><div class="tile">'+ico(db.ex[i].icon)+'</div>'+
+ btn('edit'+i,'<b>'+names[i]+'</b><small>'+(library?details(db.ex[i]):'')+'</small><small>'+liftValues(x)+'</small><small>'+(kcal(x)==null&&library?'':calories(x))+'</small>','text')+
  (library?btn('def'+i,ico('pencil'),'arrow','Bearbeiten: '+db.ex[i].name):date<=today()?check:ico('calendar-days'))+'</div>'
 }
 function dayView(){
@@ -106,7 +125,7 @@ function readNumber(key,min=0,integer=false){
 const readV=p=>[readNumber(p+'0',1,true),readNumber(p+'1',1,true),readNumber(p+'2')]
 function entry(){
  const e=db.ex[id],x=item(id)||{id,v:e.v}
- return '<h1>'+names[id]+'</h1><small>'+fmt(date)+'</small>'+values('v',x.v,e.time)+
+ return '<div class="row"><h1>'+names[id]+'</h1><div class="tile">'+ico(e.icon)+'</div></div><small>'+details(e)+'</small><small>'+fmt(date)+'</small>'+values('v',x.v,e.time)+
  '<div class="hero"><em class="label">Geschätzter Verbrauch</em><h2 id="estimate">'+calories(x)+'</h2><small>Aus deinen Einstellungen</small></div>'+
  (date<=today()?btn('finish',ico('check')+' Als erledigt eintragen','primary'):'')+
  btn('save',item(id)?'Werte aktualisieren':'Einplanen',date>today()?'primary':'secondary')+
@@ -116,7 +135,9 @@ function definition(){
  const e=db.ex[id]||{name:'',v:[3,10,0],time:false,rate:null,mode:0}
  return '<h1>'+(db.ex[id]?'Übung bearbeiten':'Neue Übung')+'</h1>'+
  field('Name','name',e.name,'text','maxlength="60" placeholder="z. B. Rudern"')+
- '<small>Symbol</small><div class="icons">'+icons.map((icon,i)=>btn('icon'+i,ico(icon),icon===editIcon?'active':'','Symbol '+(i+1))).join('')+'</div>'+
+ row(field('Muskelgruppe','group',e.group,'text','maxlength="50"'),field('Gerät','gear',e.gear,'text','maxlength="50"'))+
+ '<small>Symbol</small><div class="icons">'+icons.slice(0,genericCount).map(symbolButton).join('')+'</div>'+
+ '<details '+(Catalog.drawings.has(editIcon)?'open':'')+'><summary>42 Übungssymbole</summary><div class="icons">'+icons.slice(genericCount).map((icon,i)=>symbolButton(icon,i+genericCount)).join('')+'</div></details>'+
  '<label class="checkrow"><input type="checkbox" id="time" '+(e.time?'checked':'')+' '+(db.ex[id]?'disabled':'')+'>Dauer in Sekunden statt Wiederholungen</label>'+
  '<small>Vorgaben für neue Einträge</small>'+values('base',e.v,e.time)+
  number('Geschätzte Kilokalorien (optional)','rate',e.rate)+
@@ -124,12 +145,14 @@ function definition(){
  '<small>Pro Minute gilt für Zeitübungen, pro Wiederholung für Zählübungen. Bereits erfasste Kalorien bleiben erhalten.</small>'+
  btn('storeDef','Speichern','primary')+btn('cancelDef','Zurück','secondary')
 }
+function optionRow(e,i){
+ const x=series.selected.find(x=>x.id===i)
+ return '<div class="line" '+(x?'':searchTag(i))+'><label class="checkrow"><input type="checkbox" id="pick'+i+'" '+(x?'checked':'')+'>'+ico(e.icon)+names[i]+'</label><div id="values'+i+'" '+(x?'':'hidden')+'>'+values('r'+i+'_',x?.v||e.v,e.time)+'</div></div>'
+}
 function seriesForm(){
  return '<h1>Training verteilen</h1><small>Wähle die Übungen für alle Termine. Die Auswahl des Tages ist vorbelegt.</small>'+
- db.ex.map((e,i)=>{
-   const x=series.selected.find(x=>x.id===i)
-   return '<div class="line"><label class="checkrow"><input type="checkbox" id="pick'+i+'" '+(x?'checked':'')+'>'+ico(e.icon)+names[i]+'</label><div id="values'+i+'" '+(x?'':'hidden')+'>'+values('r'+i+'_',x?.v||e.v,e.time)+'</div></div>'
- }).join('')+
+ '<div id="selected">'+db.ex.map((e,i)=>series.selected.some(x=>x.id===i)?optionRow(e,i):'').join('')+'</div>'+
+ '<details '+(series.selected.length?'':'open')+'><summary>Übungen auswählen</summary>'+searchBox()+'<div id="available">'+db.ex.map((e,i)=>series.selected.some(x=>x.id===i)?'':optionRow(e,i)).join('')+'</div></details>'+
  '<h2 style="margin-top:18px">Zeitraum</h2>'+row(btn('quarter','Letzte 3 Monate','choice compact'),btn('year','Vorjahr','choice compact'))+
  row(field('Von','from',series.from,'date'),field('Bis einschließlich','to',series.to,'date'))+
  '<div class="strip">'+days.map((d,i)=>'<label>'+d+'<input type="checkbox" id="dow'+i+'" '+(series.days.includes(i)?'checked':'')+'></label>').join('')+'</div>'+
@@ -173,7 +196,7 @@ function render(){
  let html
  if(page<2)html=dayView()
  if(page===2)html=camera.html(pose)
- if(page===3)html='<h1>Übungen</h1><small>Für '+fmt(date)+' auswählen oder mit dem Stift bearbeiten.</small>'+btn('new',ico('plus')+' Neue Übung','primary')+db.ex.map((e,id)=>exerciseRow({id,v:e.v},true)).join('')
+ if(page===3)html='<h1>Übungen</h1><small>Für '+fmt(date)+' auswählen oder mit dem Stift bearbeiten.</small>'+btn('new',ico('plus')+' Neue Übung','primary')+searchBox()+db.ex.map((e,id)=>exerciseRow({id,v:e.v},true)).join('')
  if(page===4)html=stats()
  if(page===5)html=entry()
  if(page===6)html=definition()
@@ -183,10 +206,12 @@ function render(){
  main.innerHTML=(notice?'<div role="status" class="notice">'+notice+'</div>':'')+html
  if(page===2)camera.attach()
  if(page===6)limitUnits()
+ if($('search'))filterExercises()
  nav.innerHTML=['Heute','Plan','Erkennen','Übungen','Statistik'].map((t,i)=>btn('nav'+i,ico(['house','calendar-days','scan-line','dumbbell','chart-no-axes-column'][i])+(i===2?'':t),i===2?'cam':page===i?'sel':'',t)).join('')
  globalThis.lucide?.createIcons({attrs:{width:20,height:20}})
 }
 main.oninput=e=>{
+ if(e.target.id==='search')filterExercises()
  if(page===5){
    try{$('estimate').textContent=calories({...item(id),id,v:readV('v')})}catch{$('estimate').textContent='–'}
  }
@@ -194,7 +219,18 @@ main.oninput=e=>{
 main.onchange=e=>{
  const el=e.target
  if(el.id==='date'&&el.value&&el.validity.valid){date=el.value;notice='';if(page<2)page=1;render()}
- if(el.id.startsWith('pick'))$('values'+el.id.slice(4)).hidden=!el.checked
+ if(el.id.startsWith('pick')){
+   const i=el.id.slice(4),entry=el.closest('.line')
+   $('values'+i).hidden=!el.checked
+   if(el.checked){
+     entry.removeAttribute('data-search')
+     $('selected').append(entry)
+   }else{
+     entry.dataset.search=[db.ex[i].name,db.ex[i].gear,db.ex[i].group].join(' ').toLowerCase()
+     $('available').prepend(entry)
+   }
+   filterExercises()
+ }
  if(el.id==='time'){
    $('base1').parentNode.firstChild.textContent=el.checked?'Sek. je Satz':'Wdh. je Satz'
    if(Number($('mode').value)>=2)$('mode').value=el.checked?'3':'2'
@@ -238,7 +274,7 @@ function act(a){
    const rate=$('rate').value===''?null:readNumber('rate')
    const v=readV('base')
    save(next=>{
-     next.ex[id]={name,time,mode,rate,icon:editIcon,v}
+     next.ex[id]={...next.ex[id],name,time,mode,rate,icon:editIcon,v,group:$('group').value.trim(),gear:$('gear').value.trim()}
      for(const xs of Object.values(next.data)){
        for(const x of xs)if(x.id===id&&x.done&&!x.pricing)snapshot(x,next.ex)
      }
